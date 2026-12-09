@@ -17,14 +17,14 @@ window.PHUOC_TRA_DEFAULT_DATA = {
     phone: "(Đang cập nhật)",
     email: "ubnd.phuoctra@danang.gov.vn",
     portalUrl: "https://phuoctra.danang.gov.vn",
-    classification: "2 Di tích Lịch sử: Căn cứ Khu ủy Khu V (Cấp Quốc gia) & Làng Ông Tía (Cấp Tỉnh)",
-    area: "Quần thể Căn cứ Khu ủy Khu V (15,69 ha) & Khu di tích Làng Ông Tía (Thôn Trà Nhan)",
+    classification: "Cổng Số hóa Di tích UBND xã Phước Trà",
+    area: "Căn cứ Khu ủy Khu V (15,69 ha) & Di tích Làng Ông Tía",
     coordinates: { lat: 15.4745, lng: 107.9625 },
     heroImage: "assets/images/hero-can-cu-khu-5.jpg",
     heroSummary:
-      "Trên địa bàn xã Phước Trà, thành phố Đà Nẵng hiện lưu giữ 02 di tích lịch sử cách mạng tiêu biểu: Khu di tích Căn cứ Khu ủy Khu V (Di tích cấp Quốc gia – đại bản doanh cuối cùng của Khu 5 giai đoạn 1973–1975) và Khu di tích Khởi nghĩa Làng Ông Tía (Di tích cấp Tỉnh – nơi bùng lên ngọn lửa 'Tay rựa Trà Nô' đêm 13/3/1960).",
+      "Lưu giữ và giới thiệu trực quan 02 di tích lịch sử cách mạng tiêu biểu trên địa bàn xã Phước Trà, TP. Đà Nẵng: Khu di tích Căn cứ Khu ủy Khu V (Cấp Quốc gia) và Khu di tích Khởi nghĩa Làng Ông Tía (Cấp Tỉnh).",
     quoteText:
-      "“Mảnh đất Phước Trà anh hùng gắn liền với hai dấu son lịch sử bất diệt: từ đêm 13/3/1960, 30 hộ đồng bào Mơ Nông cùng đội tự vệ Làng Ông Tía (thôn Trà Nhan) với vũ khí thô sơ 'tay rựa Trà Nô' vùng lên diệt ác ôn, đốt làng cũ lập làng chiến đấu – mở đầu phong trào đấu tranh vũ trang ở miền núi Quảng Nam – Đà Nẵng; đến giai đoạn 1973–1975, Khu ủy và Bộ Tư lệnh Khu V chuyển đại bản doanh từ Nước Oa về Phước Trà, tổ chức Đại hội III và lãnh đạo quân dân làm nên Đại thắng mùa Xuân 1975.”",
+      "“Từ ngọn lửa khởi nghĩa ‘Tay rựa Trà Nô’ đêm 13/3/1960 tại Làng Ông Tía (thôn Trà Nhan) đến đại bản doanh cuối cùng của Khu ủy và Bộ Tư lệnh Khu V tại Phước Trà (1973–1975), mảnh đất anh hùng này lưu giữ hai dấu son tiêu biểu của cuộc kháng chiến chống Mỹ cứu nước trên vùng cao Quảng Nam – Đà Nẵng.”",
     introSections: [
       {
         title: "Tổng quan hệ thống 2 di tích trên địa bàn",
@@ -265,7 +265,7 @@ window.PHUOC_TRA_DEFAULT_DATA = {
     {
       id: "cong-chao-can-cu",
       siteId: "can-cu-khu-uy-khu-5",
-      siteLabel: "1. CĂN CỨ KHU ỦY KHU V",
+      siteLabel: "Căn cứ Khu ủy Khu V",
       group: "Di tích Quốc gia",
       title: "Cổng vào & Rừng Di tích Khu V",
       image: "assets/images/panorama-can-cu.jpg",
@@ -284,7 +284,7 @@ window.PHUOC_TRA_DEFAULT_DATA = {
     {
       id: "nha-trung-bay-360",
       siteId: "can-cu-khu-uy-khu-5",
-      siteLabel: "1. CĂN CỨ KHU ỦY KHU V",
+      siteLabel: "Căn cứ Khu ủy Khu V",
       group: "Di tích Quốc gia",
       title: "Nhà trưng bày & Cụm Bia Khu V",
       image: "assets/images/nha-trung-bay.jpg",
@@ -302,7 +302,7 @@ window.PHUOC_TRA_DEFAULT_DATA = {
     {
       id: "hoi-truong-360",
       siteId: "can-cu-khu-uy-khu-5",
-      siteLabel: "1. CĂN CỨ KHU ỦY KHU V",
+      siteLabel: "Căn cứ Khu ủy Khu V",
       group: "Di tích Quốc gia",
       title: "Hội trường Đại hội III (12/1973)",
       image: "assets/images/hoi-truong-dai-hoi-3.jpg",
@@ -320,7 +320,7 @@ window.PHUOC_TRA_DEFAULT_DATA = {
     {
       id: "nha-vo-chi-cong-360",
       siteId: "can-cu-khu-uy-khu-5",
-      siteLabel: "1. CĂN CỨ KHU ỦY KHU V",
+      siteLabel: "Căn cứ Khu ủy Khu V",
       group: "Di tích Quốc gia",
       title: "Nhà làm việc & Hầm chữ A đ/c Võ Chí Công",
       image: "assets/images/nha-vo-chi-cong.jpg",
@@ -338,7 +338,7 @@ window.PHUOC_TRA_DEFAULT_DATA = {
     {
       id: "lang-ong-tia-bia-360",
       siteId: "lang-ong-tia",
-      siteLabel: "2. DI TÍCH LÀNG ÔNG TÍA",
+      siteLabel: "Di tích Làng Ông Tía",
       group: "Di tích cấp Tỉnh",
       title: "Bia Di tích Khởi nghĩa Làng Ông Tía (13/3/1960)",
       image: "assets/images/lang-ong-tia.jpg",
@@ -356,7 +356,7 @@ window.PHUOC_TRA_DEFAULT_DATA = {
     {
       id: "lang-ong-tia-thung-lung-360",
       siteId: "lang-ong-tia",
-      siteLabel: "2. DI TÍCH LÀNG ÔNG TÍA",
+      siteLabel: "Di tích Làng Ông Tía",
       group: "Di tích cấp Tỉnh",
       title: "Sông Trà Nô – Chân núi Vin & Làng chiến đấu",
       image: "assets/images/lang-ong-tia-valley.jpg",

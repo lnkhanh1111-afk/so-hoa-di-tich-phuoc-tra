@@ -5,7 +5,7 @@
  */
 
 (function () {
-  const STORAGE_KEY = "phuoc_tra_heritage_data_v2";
+  const STORAGE_KEY = "phuoc_tra_heritage_data_v3";
   let leafletMapInstance = null;
   let currentAudioUtterance = null;
 
@@ -217,14 +217,11 @@
             <h2 class="hero-card-title">${escapeHtml(info.shortName)}</h2>
             <p class="hero-card-desc">${escapeHtml(info.heroSummary)}</p>
             <div class="hero-actions">
-              <a href="#/dia-diem/can-cu-khu-uy-khu-5" class="btn-heritage btn-heritage-primary">
-                1. Căn cứ Khu ủy Khu V
-              </a>
-              <a href="#/dia-diem/lang-ong-tia" class="btn-heritage btn-heritage-outline">
-                2. Di tích Làng Ông Tía
+              <a href="#/dia-diem" class="btn-heritage btn-heritage-primary">
+                Khám phá 2 Di tích
               </a>
               <a href="#/vr360" class="btn-heritage btn-heritage-outline">
-                🌐 Tour VR360
+                🌐 Tham quan VR360
               </a>
             </div>
           </div>
@@ -251,18 +248,18 @@
           <!-- Sơ đồ 3D cho 2 di tích -->
           <div class="campus-3d-shell">
             <div class="campus-3d-toolbar">
-              <div>
-                <h3 class="campus-3d-title" id="campus-3d-active-title">Mô hình Không gian 3D Di tích Phước Trà</h3>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
-                  <button type="button" class="mini-ctrl-btn active" data-model-key="can-cu-khu-uy-khu-v">1. Căn cứ Khu ủy Khu V</button>
-                  <button type="button" class="mini-ctrl-btn" data-model-key="lang-ong-tia">2. Di tích Làng Ông Tía</button>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+                <h3 class="campus-3d-title" id="campus-3d-active-title">Mô hình 3D Di tích</h3>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                  <button type="button" class="mini-ctrl-btn active" data-model-key="can-cu-khu-uy-khu-v">Căn cứ Khu ủy Khu V</button>
+                  <button type="button" class="mini-ctrl-btn" data-model-key="lang-ong-tia">Làng Ông Tía</button>
                 </div>
               </div>
               <div class="campus-3d-controls">
-                <button type="button" class="mini-ctrl-btn" id="btn-3d-orbit">Tự xoay</button>
-                <button type="button" class="mini-ctrl-btn" id="btn-3d-zoom-in">Phóng to +</button>
-                <button type="button" class="mini-ctrl-btn" id="btn-3d-zoom-out">Thu nhỏ -</button>
-                <button type="button" class="mini-ctrl-btn" id="btn-3d-reset">Góc chuẩn</button>
+                <button type="button" class="mini-ctrl-btn" id="btn-3d-orbit">Xoay</button>
+                <button type="button" class="mini-ctrl-btn" id="btn-3d-zoom-in">+</button>
+                <button type="button" class="mini-ctrl-btn" id="btn-3d-zoom-out">-</button>
+                <button type="button" class="mini-ctrl-btn" id="btn-3d-reset">Đặt lại</button>
               </div>
             </div>
             <div class="campus-3d-stage">
@@ -363,7 +360,6 @@
     const tooltip = document.getElementById("campus-3d-tooltip");
     const modelMap = APP_DATA.campus3DModels || {};
     const firstKey = "can-cu-khu-uy-khu-v";
-    const activeTitleEl = document.getElementById("campus-3d-active-title");
 
     const bindTooltip = (node) => {
       if (!tooltip || !node) return;
@@ -372,15 +368,12 @@
         <h4>${escapeHtml(node.title)}</h4>
         <p>${escapeHtml(node.summary)}</p>
         <div class="campus-3d-tooltip-actions">
-          <a href="#/dia-diem/${escapeHtml(node.locationId)}" class="mini-ctrl-btn active">Chi tiết di tích</a>
-          <a href="#/vr360/${escapeHtml(node.sceneId)}" class="mini-ctrl-btn">Vào VR360</a>
+          <a href="#/dia-diem/${escapeHtml(node.locationId)}" class="mini-ctrl-btn active">Chi tiết</a>
+          <a href="#/vr360/${escapeHtml(node.sceneId)}" class="mini-ctrl-btn">VR360</a>
         </div>
       `;
     };
 
-    if (activeTitleEl && modelMap[firstKey]) {
-      activeTitleEl.textContent = modelMap[firstKey].title;
-    }
     window.PhuocTraCampus3D.mount(document.getElementById("campus-3d-canvas"), modelMap[firstKey], bindTooltip);
 
     root.querySelectorAll("[data-model-key]").forEach((btn) => {
@@ -390,7 +383,6 @@
         const key = btn.dataset.modelKey;
         const m = modelMap[key];
         if (m) {
-          if (activeTitleEl) activeTitleEl.textContent = m.title;
           window.PhuocTraCampus3D.setModel(m);
         }
       });
@@ -420,12 +412,9 @@
             <a href="#/dia-diem/${escapeHtml(loc.slug)}">${escapeHtml(loc.name)}</a>
           </h3>
           <p class="location-card-desc">${escapeHtml(loc.shortDesc)}</p>
-          <div style="font-size:0.82rem;color:#6B1416;margin-bottom:12px;font-weight:600;">
-            📍 ${escapeHtml(loc.address)}
-          </div>
           <div class="location-card-footer">
-            <span class="tag-pill">${escapeHtml(loc.period || "Di tích")}${subCount ? ` • ${subCount} hạng mục` : ""}</span>
-            <a href="#/dia-diem/${escapeHtml(loc.slug)}" class="read-more-link">Tìm hiểu thêm »</a>
+            <span class="tag-pill">${escapeHtml(loc.period || "Di tích")}</span>
+            <a href="#/dia-diem/${escapeHtml(loc.slug)}" class="read-more-link">Xem chi tiết »</a>
           </div>
         </div>
       </article>
@@ -1088,6 +1077,17 @@
     });
 
     window.addEventListener("hashchange", renderRoute);
+
+    const topBtn = document.getElementById("btn-back-to-top");
+    if (topBtn) {
+      window.addEventListener("scroll", () => {
+        topBtn.classList.toggle("visible", window.scrollY > 360);
+      });
+      topBtn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
     renderRoute();
   }
 
