@@ -6,7 +6,7 @@
   <title>Số Hóa Di Tích Lịch Sử Xã Phước Trà - TP. Đà Nẵng</title>
   <meta
     name="description"
-    content="Cổng thông tin số hóa Di tích Lịch sử - Văn hóa xã Phước Trà, thành phố Đà Nẵng: Khu di tích Căn cứ Khu ủy Khu 5 (1973–1975), du lịch thực tế ảo VR360, sơ đồ 3D và không gian văn hóa Ca Dong."
+    content="Cổng thông tin số hóa Di tích Lịch sử - Văn hóa xã Phước Trà, thành phố Đà Nẵng: Khu di tích Căn cứ Khu ủy Khu V và Khu di tích Khởi nghĩa Làng Ông Tía."
   />
 
   <!-- Google Fonts: Condensed Display + Vietnamese Geometric Sans -->
@@ -17,7 +17,7 @@
     rel="stylesheet"
   />
 
-  <!-- Leaflet CSS (Interactive Map with graceful offline SVG fallback) -->
+  <!-- Leaflet CSS -->
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -39,28 +39,25 @@
           </svg>
         </a>
         <h1 id="header-brand-title" class="header-title">DI TÍCH LỊCH SỬ XÃ PHƯỚC TRÀ</h1>
-        <button id="btn-open-admin" class="admin-pill-btn" type="button" title="Công cụ Cán bộ CNTT & In Mã QR">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-            <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 21h2M21 14v2"/>
-          </svg>
-          <span>Quản trị &amp; QR</span>
-        </button>
+        <div class="lang-switch-group" role="group" aria-label="Chọn ngôn ngữ / Language">
+          <button type="button" class="lang-btn active" data-lang="vi">VI</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
       </div>
     </div>
 
     <!-- Desktop Sub-Navigation Bar -->
     <nav class="desktop-nav bg-maroon-dark" aria-label="Điều hướng chính">
       <div class="container desktop-nav-inner">
-        <a href="#/" class="nav-link" data-route="home">Trang chủ</a>
-        <a href="#/gioi-thieu" class="nav-link" data-route="intro">Giới thiệu</a>
-        <a href="#/dia-diem" class="nav-link" data-route="locations">Địa điểm</a>
-        <a href="#/le-hoi" class="nav-link" data-route="festivals">Lễ hội &amp; Văn hóa</a>
+        <a href="#/" class="nav-link" data-route="home" data-i18n="navHome">Trang chủ</a>
+        <a href="#/gioi-thieu" class="nav-link" data-route="intro" data-i18n="navIntro">Giới thiệu</a>
+        <a href="#/dia-diem" class="nav-link" data-route="locations" data-i18n="navLocations">Địa điểm</a>
+        <a href="#/le-hoi" class="nav-link" data-route="festivals" data-i18n="navFestivals">Lễ hội &amp; Văn hóa</a>
         <a href="#/vr360" class="nav-link nav-link-vr" data-route="vr360">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
           </svg>
-          VR360
+          <span data-i18n="navVR360">VR360</span>
         </a>
       </div>
     </nav>
@@ -82,8 +79,8 @@
             </svg>
           </div>
           <div>
-            <h5 class="footer-brand-title">DI TÍCH XÃ PHƯỚC TRÀ</h5>
-            <p class="footer-brand-sub">Cổng Số hóa Di sản – UBND xã Phước Trà, TP. Đà Nẵng</p>
+            <h5 class="footer-brand-title" id="footer-brand-title">DI TÍCH XÃ PHƯỚC TRÀ</h5>
+            <p class="footer-brand-sub" data-i18n="footerSub">Cổng Số hóa Di sản – UBND xã Phước Trà, TP. Đà Nẵng</p>
           </div>
         </div>
         <ul class="footer-contact-list">
@@ -116,62 +113,60 @@
 
       <div class="footer-links-grid">
         <div>
-          <h5 class="footer-col-title">Hỗ trợ &amp; Hướng dẫn</h5>
+          <h5 class="footer-col-title" data-i18n="footerCol1">Hỗ trợ &amp; Hướng dẫn</h5>
           <ul class="footer-link-list">
-            <li><a href="#/gioi-thieu">Giới thiệu quần thể di tích</a></li>
-            <li><a href="#/vr360">Hướng dẫn tham quan VR360</a></li>
-            <li><a href="#" data-open-modal="qr-guide">In bảng mã QR tại điểm di tích</a></li>
+            <li><a href="#/gioi-thieu" data-i18n="footerLinkIntro">Giới thiệu 2 khu di tích</a></li>
+            <li><a href="#/vr360" data-i18n="footerLinkVR">Hướng dẫn tham quan VR360</a></li>
           </ul>
         </div>
         <div>
-          <h5 class="footer-col-title">Hồ sơ &amp; Quản lý</h5>
+          <h5 class="footer-col-title" data-i18n="footerCol2">Hồ sơ &amp; Quản trị</h5>
           <ul class="footer-link-list">
-            <li><a href="#/dia-diem">Danh mục điểm di tích</a></li>
-            <li><a href="#/le-hoi">Lễ hội &amp; Văn hóa Ca Dong</a></li>
-            <li><a href="#" data-open-modal="admin">Cập nhật dữ liệu (CNTT xã)</a></li>
+            <li><a href="#/dia-diem" data-i18n="footerLinkPlaces">Danh mục 2 di tích</a></li>
+            <li><a href="#/le-hoi" data-i18n="footerLinkFestivals">Lễ hội &amp; Kỷ niệm</a></li>
+            <li><a href="#/admin" data-i18n="footerLinkAdmin">Trang Quản trị &amp; In Mã QR (Admin)</a></li>
           </ul>
         </div>
         <div>
-          <h5 class="footer-col-title">Đơn vị chủ quản</h5>
-          <p class="footer-note">
-            UBND xã Phước Trà – Thành phố Đà Nẵng<br />
-            (Thành lập theo Nghị quyết 1659/NQ-UBTVQH15 từ 01/07/2025)
+          <h5 class="footer-col-title" data-i18n="footerCol3">Đơn vị chủ quản</h5>
+          <p class="footer-note" data-i18n="footerUnitNote">
+            UBND xã Phước Trà – Thành phố Đà Nẵng (Thành lập theo Nghị quyết 1659/NQ-UBTVQH15 từ 01/07/2025)
           </p>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 Cổng Số hóa Di tích Lịch sử UBND xã Phước Trà. Phục vụ công tác bảo tồn và giáo dục truyền thống.</span>
+        <span data-i18n="footerCopyright">© 2026 Cổng Số hóa Di tích Lịch sử UBND xã Phước Trà. Phục vụ công tác bảo tồn và giáo dục truyền thống.</span>
       </div>
     </div>
   </footer>
 
-  <!-- Mobile Bottom Navigation Bar (matches reference mobile HUD) -->
+  <!-- Mobile Bottom Navigation Bar -->
   <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Điều hướng di động">
     <a href="#/" class="mobile-tab" data-route="home">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
       </svg>
-      <span>Trang chủ</span>
+      <span data-i18n="navHome">Trang chủ</span>
     </a>
     <a href="#/dia-diem" class="mobile-tab" data-route="locations">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
       </svg>
-      <span>Địa điểm</span>
+      <span data-i18n="navLocations">Địa điểm</span>
     </a>
     <a href="#/le-hoi" class="mobile-tab" data-route="festivals">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
         <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
       </svg>
-      <span>Lễ hội</span>
+      <span data-i18n="navFestivals">Lễ hội</span>
     </a>
     <a href="#/vr360" class="mobile-tab" data-route="vr360">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
         <circle cx="12" cy="11" r="6"/><path d="M12 17v4M8 21h8M9 11a3 3 0 0 1 6 0"/>
       </svg>
-      <span>VR360</span>
+      <span data-i18n="navVR360">VR360</span>
     </a>
   </nav>
 
@@ -191,29 +186,11 @@
     </div>
   </div>
 
-  <!-- IT Officer QR Studio & Data Admin Modal -->
-  <div id="admin-modal" class="modal-backdrop" hidden>
-    <div class="admin-dialog">
-      <div class="admin-dialog-header bg-maroon-weave">
-        <div>
-          <h3>CÔNG CỤ CÁN BỘ CNTT – UBND XÃ PHƯỚC TRÀ</h3>
-          <p>Quản lý mã QR cắm bảng di tích, cập nhật thông tin &amp; xuất dữ liệu triển khai</p>
-        </div>
-        <button type="button" class="modal-close-btn modal-close-light" id="admin-close" aria-label="Đóng">&times;</button>
-      </div>
-      <div class="admin-tabs">
-        <button type="button" class="admin-tab-btn active" data-admin-tab="qr-plaques">Bộ Mã QR Di tích (In ấn)</button>
-        <button type="button" class="admin-tab-btn" data-admin-tab="edit-site">Cập nhật Thông tin UBND</button>
-        <button type="button" class="admin-tab-btn" data-admin-tab="add-relic">Thêm / Xuất Dữ liệu</button>
-      </div>
-      <div id="admin-tab-content" class="admin-tab-content"></div>
-    </div>
-  </div>
-
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="data/relics.js"></script>
+  <script src="data/i18n.js"></script>
   <script src="js/qr.js"></script>
   <script src="js/map3d.js"></script>
   <script src="js/vr360.js"></script>

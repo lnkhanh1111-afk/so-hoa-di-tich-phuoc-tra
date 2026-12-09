@@ -139,24 +139,65 @@ button {
   flex: 1;
 }
 
-.admin-pill-btn {
+.lang-switch-group {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.25);
   border: 1px solid rgba(239, 226, 189, 0.35);
-  color: var(--gold-light);
-  font-size: 0.76rem;
-  font-weight: 600;
-  padding: 5px 11px;
   border-radius: 999px;
-  transition: background 0.2s, transform 0.2s;
+  padding: 2px;
   flex-shrink: 0;
 }
 
-.admin-pill-btn:hover {
-  background: rgba(239, 226, 189, 0.22);
-  transform: translateY(-1px);
+.lang-btn {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  transition: background 0.18s, color 0.18s;
+}
+
+.lang-btn.active {
+  background: var(--gold-light);
+  color: var(--maroon-primary);
+}
+
+.lang-btn:hover:not(.active) {
+  color: #ffffff;
+}
+
+.admin-page-shell {
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--cream-border);
+  box-shadow: var(--shadow-soft);
+}
+
+.admin-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px 26px;
+  color: #ffffff;
+}
+
+.admin-page-head h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+  font-size: 1.45rem;
+}
+
+.admin-page-head p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--gold-light);
 }
 
 .desktop-nav {
@@ -1750,20 +1791,28 @@ body.vr-fullscreen-mode .mobile-bottom-nav {
   .site-header,
   .site-footer,
   .mobile-bottom-nav,
-  .app-root,
-  .admin-dialog-header,
+  .back-to-top-btn,
+  .admin-page-head,
   .admin-tabs,
+  .breadcrumb-bar,
   .no-print {
     display: none !important;
   }
-  .modal-backdrop,
-  .admin-dialog,
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  .section-block,
+  .container,
+  .admin-page-shell,
   .admin-tab-content {
     position: static !important;
     background: #ffffff !important;
-    max-height: none !important;
+    border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
   }
   .qr-plaque-card {
     break-inside: avoid;

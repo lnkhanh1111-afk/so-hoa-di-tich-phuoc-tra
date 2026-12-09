@@ -23,7 +23,9 @@ window.PhuocTraVR360 = (function () {
     audioPlaying: false,
     showThumbs: false,
     showInfo: false,
-    drawerOpen: false
+    drawerOpen: false,
+    lang: "vi",
+    labels: {}
   };
 
   function loadImage(src) {
@@ -52,7 +54,7 @@ window.PhuocTraVR360 = (function () {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(scene.audioText || scene.description);
-      utter.lang = "vi-VN";
+      utter.lang = state.lang === "en" ? "en-US" : "vi-VN";
       utter.rate = 0.96;
       utter.onend = () => {
         state.audioPlaying = false;
@@ -77,7 +79,11 @@ window.PhuocTraVR360 = (function () {
     if (btn) {
       btn.classList.toggle("active", state.audioPlaying);
       const label = btn.querySelector("span");
-      if (label) label.textContent = state.audioPlaying ? "Đang đọc..." : "Âm thanh";
+      if (label) {
+        label.textContent = state.audioPlaying
+          ? state.labels.vrAudioPlaying || "Đang đọc..."
+          : state.labels.vrAudio || "Âm thanh";
+      }
     }
   }
 
@@ -171,7 +177,7 @@ window.PhuocTraVR360 = (function () {
       ctx.fillStyle = "#EFE2BD";
       ctx.font = '600 15px "Be Vietnam Pro", sans-serif';
       ctx.textAlign = "center";
-      ctx.fillText("Đang tải không gian thực tế ảo 360°...", w / 2, h / 2);
+      ctx.fillText(state.labels.vrLoading || "Đang tải không gian thực tế ảo 360°...", w / 2, h / 2);
     }
 
     // Subtle vignette
@@ -263,7 +269,10 @@ window.PhuocTraVR360 = (function () {
     state.showInfo = false;
     state.drawerOpen = false;
     state.fov = 1.0;
+    state.lang = options.lang || "vi";
+    state.labels = options.labels || {};
 
+    const L = state.labels;
     const embedded = !!options.embedded;
     const current = scenes[initialIdx];
     state.yaw = current.initialYaw || 0;
@@ -279,7 +288,7 @@ window.PhuocTraVR360 = (function () {
           ${
             embedded
               ? ""
-              : `<a href="#/" class="vr-home-btn" title="Về Trang chủ">
+              : `<a href="#/" class="vr-home-btn" title="${L.vrBackHome || "Về Trang chủ"}">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                     <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
                   </svg>
@@ -288,34 +297,38 @@ window.PhuocTraVR360 = (function () {
           <div class="vr-scene-badge">${current.title}</div>
         </div>
 
-        <!-- Top Right VR360 Gold Badge -->
+        <!-- Top Right VR360 Gold Badge + Language Switcher -->
         <div class="vr-top-right">
           ${
             embedded
-              ? `<a href="#/vr360/${current.id}" class="vr-gold-label">Mở Toàn Trang VR360 ↗</a>`
-              : `<span class="vr-gold-label">VR360 PHƯỚC TRÀ</span>`
+              ? `<a href="#/vr360/${current.id}" class="vr-gold-label">${L.vrOpenFull || "Mở Toàn Trang VR360 ↗"}</a>`
+              : `<div class="lang-switch-group" style="margin-right:6px;">
+                   <button type="button" class="lang-btn ${state.lang === "vi" ? "active" : ""}" data-vr-lang="vi">VI</button>
+                   <button type="button" class="lang-btn ${state.lang === "en" ? "active" : ""}" data-vr-lang="en">EN</button>
+                 </div>
+                 <span class="vr-gold-label">${L.vrLabel || "VR360 PHƯỚC TRÀ"}</span>`
           }
         </div>
 
         <!-- Left Floating Dark Toolbar -->
         <div class="vr-left-toolbar">
-          <button type="button" class="vr-tool-btn" data-vr-action="drawer" title="Danh sách điểm di tích">
+          <button type="button" class="vr-tool-btn" data-vr-action="drawer" title="${L.vrDrawerTitle || "Danh sách"}">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
             </svg>
           </button>
-          <button type="button" class="vr-tool-btn" data-vr-action="fullscreen" title="Toàn màn hình">
+          <button type="button" class="vr-tool-btn" data-vr-action="fullscreen" title="Fullscreen">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
               <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
             </svg>
           </button>
-          <button type="button" class="vr-tool-btn active" data-vr-action="rotate" title="Tự động xoay 360°">
+          <button type="button" class="vr-tool-btn active" data-vr-action="rotate" title="Auto-rotate 360°">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
             </svg>
           </button>
-          <button type="button" class="vr-tool-btn" data-vr-action="info" title="Thông tin điểm tham quan">
+          <button type="button" class="vr-tool-btn" data-vr-action="info" title="Info">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
             </svg>
@@ -325,7 +338,7 @@ window.PhuocTraVR360 = (function () {
         <!-- Collapsible Maroon Site Switcher Drawer -->
         <aside class="vr-site-drawer">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-            <strong style="font-family:var(--font-display);letter-spacing:0.05em;color:#EFE2BD;">CHỌN ĐIỂM THAM QUAN</strong>
+            <strong style="font-family:var(--font-display);letter-spacing:0.05em;color:#EFE2BD;">${L.vrDrawerTitle || "CHỌN ĐIỂM THAM QUAN"}</strong>
             <button type="button" class="vr-dock-btn" data-vr-action="drawer">&times;</button>
           </div>
           ${scenes
@@ -364,7 +377,7 @@ window.PhuocTraVR360 = (function () {
         </div>
 
         <!-- Bottom Left Rotating Compass -->
-        <div class="vr-compass" title="La bàn định hướng">
+        <div class="vr-compass" title="Compass">
           <div class="vr-compass-needle"></div>
           <span>N</span>
         </div>
@@ -374,38 +387,38 @@ window.PhuocTraVR360 = (function () {
           ${
             embedded
               ? ""
-              : `<a href="#/" class="vr-dock-btn" title="Trang chủ">
+              : `<a href="#/" class="vr-dock-btn" title="${L.navHome || "Trang chủ"}">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
                   </svg>
-                  <span>Trang chủ</span>
+                  <span>${L.navHome || "Trang chủ"}</span>
                 </a>`
           }
-          <button type="button" class="vr-dock-btn" data-vr-action="prev" title="Cảnh trước">
+          <button type="button" class="vr-dock-btn" data-vr-action="prev" title="${L.vrPrev || "Trước"}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="15 18 9 12 15 6"/>
             </svg>
-            <span>Trước</span>
+            <span>${L.vrPrev || "Trước"}</span>
           </button>
-          <button type="button" class="vr-dock-btn" data-vr-action="list" title="Danh sách cảnh">
+          <button type="button" class="vr-dock-btn" data-vr-action="list" title="${L.vrList || "Danh sách"}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
               <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
             </svg>
-            <span>Danh sách</span>
+            <span>${L.vrList || "Danh sách"}</span>
           </button>
-          <button type="button" class="vr-dock-btn" data-vr-action="next" title="Cảnh tiếp">
-            <span>Tiếp</span>
+          <button type="button" class="vr-dock-btn" data-vr-action="next" title="${L.vrNext || "Tiếp"}">
+            <span>${L.vrNext || "Tiếp"}</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="9 18 15 12 9 6"/>
             </svg>
           </button>
-          <button type="button" class="vr-dock-btn" data-vr-action="audio" title="Thuyết minh giọng đọc">
+          <button type="button" class="vr-dock-btn" data-vr-action="audio" title="${L.vrAudio || "Âm thanh"}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
             </svg>
-            <span>Âm thanh</span>
+            <span>${L.vrAudio || "Âm thanh"}</span>
           </button>
         </div>
       </div>
@@ -489,6 +502,12 @@ window.PhuocTraVR360 = (function () {
         state.drawerOpen = false;
         renderHotspotsMarkup();
         renderPanels();
+      });
+    });
+
+    container.querySelectorAll("[data-vr-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (options.onLangChange) options.onLangChange(btn.dataset.vrLang);
       });
     });
 

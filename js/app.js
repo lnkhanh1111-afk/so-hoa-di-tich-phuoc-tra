@@ -1,13 +1,20 @@
 /**
  * Ứng dụng Cổng Thông Tin Số Hóa 2 Di Tích Lịch Sử Xã Phước Trà - TP. Đà Nẵng
- *   1. Khu di tích Căn cứ Khu ủy Khu V (Cấp Quốc gia)
- *   2. Khu di tích Khởi nghĩa Làng Ông Tía (Cấp Tỉnh)
+ * Hỗ trợ song ngữ Tiếng Việt (mặc định) & Tiếng Anh, và Trang Quản trị riêng (#/admin)
+ * cho công tác in bảng mã QR và cập nhật dữ liệu.
  */
 
 (function () {
   const STORAGE_KEY = "phuoc_tra_heritage_data_v3";
+  const LANG_KEY = "phuoc_tra_lang";
   let leafletMapInstance = null;
   let currentAudioUtterance = null;
+  let currentLang = localStorage.getItem(LANG_KEY) === "en" ? "en" : "vi";
+
+  function t(key) {
+    const dict = (window.PHUOC_TRA_I18N && window.PHUOC_TRA_I18N.ui) || {};
+    return (dict[currentLang] && dict[currentLang][key]) || (dict.vi && dict.vi[key]) || key;
+  }
 
   function cloneDefaultData() {
     return JSON.parse(JSON.stringify(window.PHUOC_TRA_DEFAULT_DATA));
@@ -38,7 +45,49 @@
   function saveData(nextData) {
     APP_DATA = nextData;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(APP_DATA));
-    syncHeaderFooter();
+    syncChromeI18n();
+  }
+
+  function getLocalizedData() {
+    if (currentLang !== "en" || !window.PHUOC_TRA_I18N?.enData) {
+      return APP_DATA;
+    }
+    const en = window.PHUOC_TRA_I18N.enData;
+    const base = JSON.parse(JSON.stringify(APP_DATA));
+
+    base.siteInfo = { ...base.siteInfo, ...(en.siteInfo || {}) };
+
+    base.locations = base.locations.map((loc) => {
+      const tr = en.locations && en.locations[loc.id];
+      return tr ? { ...loc, ...tr } : loc;
+    });
+
+    base.festivals = base.festivals.map((fest) => {
+      const tr = en.festivals && en.festivals[fest.id];
+      return tr ? { ...fest, ...tr } : fest;
+    });
+
+    base.vrScenes = base.vrScenes.map((sc) => {
+      const tr = en.vrScenes && en.vrScenes[sc.id];
+      if (!tr) return sc;
+      const hotspots = (sc.hotspots || []).map((hs, idx) => ({
+        ...hs,
+        label: (tr.hotspots && tr.hotspots[idx]) || hs.label
+      }));
+      return { ...sc, siteLabel: tr.siteLabel, title: tr.title, description: tr.description, audioText: tr.audioText, hotspots };
+    });
+
+    Object.keys(base.campus3DModels || {}).forEach((mKey) => {
+      const trModel = en.campus3DModels && en.campus3DModels[mKey];
+      if (!trModel) return;
+      base.campus3DModels[mKey].waterLabel = trModel.waterLabel || base.campus3DModels[mKey].waterLabel;
+      base.campus3DModels[mKey].nodes = base.campus3DModels[mKey].nodes.map((n) => {
+        const trN = trModel.nodes && trModel.nodes[n.id];
+        return trN ? { ...n, ...trN } : n;
+      });
+    });
+
+    return base;
   }
 
   function escapeHtml(str) {
@@ -59,19 +108,43 @@
     return `${window.location.origin}${window.location.pathname}${hashPath}`;
   }
 
-  function syncHeaderFooter() {
-    const info = APP_DATA.siteInfo;
+  function syncChromeI18n() {
+    document.documentElement.lang = currentLang;
+    document.title = t("pageTitle");
+
+    const data = getLocalizedData();
+    const info = data.siteInfo;
+
     const hTitle = document.getElementById("header-brand-title");
     if (hTitle) hTitle.textContent = info.brandTitle;
+
+    const fTitle = document.getElementById("footer-brand-title");
+    if (fTitle) fTitle.textContent = info.brandTitle;
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (k) el.textContent = t(k);
+    });
+
+    document.querySelectorAll(".lang-btn[data-lang]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.lang === currentLang);
+    });
 
     const fAddr = document.getElementById("footer-address");
     const fOff = document.getElementById("footer-office");
     const fPhone = document.getElementById("footer-phone");
     const fEmail = document.getElementById("footer-email");
-    if (fAddr) fAddr.textContent = `Địa chỉ: ${info.address}`;
-    if (fOff) fOff.textContent = `Văn phòng: ${info.office}`;
-    if (fPhone) fPhone.textContent = `Điện thoại: ${info.phone}`;
-    if (fEmail) fEmail.textContent = `Email: ${info.email}`;
+    if (fAddr) fAddr.textContent = `${t("footerAddrLabel")}: ${info.address}`;
+    if (fOff) fOff.textContent = `${t("footerOfficeLabel")}: ${info.office}`;
+    if (fPhone) fPhone.textContent = `${t("footerPhoneLabel")}: ${info.phone}`;
+    if (fEmail) fEmail.textContent = `${t("footerEmailLabel")}: ${info.email}`;
+  }
+
+  function setLanguage(lang) {
+    currentLang = lang === "en" ? "en" : "vi";
+    localStorage.setItem(LANG_KEY, currentLang);
+    syncChromeI18n();
+    renderRoute();
   }
 
   function stopNarration() {
@@ -83,23 +156,23 @@
 
   function toggleNarration(text, btn) {
     if (!("speechSynthesis" in window)) {
-      alert("Trình duyệt hiện tại chưa hỗ trợ đọc thuyết minh tự động.");
+      alert(currentLang === "en" ? "Speech synthesis is not supported in this browser." : "Trình duyệt hiện tại chưa hỗ trợ đọc thuyết minh tự động.");
       return;
     }
     if (currentAudioUtterance) {
       stopNarration();
-      if (btn) btn.innerHTML = `🔊 Nghe thuyết minh`;
+      if (btn) btn.innerHTML = t("btnListenAudio");
       return;
     }
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "vi-VN";
+    utter.lang = currentLang === "en" ? "en-US" : "vi-VN";
     utter.rate = 0.96;
     utter.onend = () => {
       currentAudioUtterance = null;
-      if (btn) btn.innerHTML = `🔊 Nghe thuyết minh`;
+      if (btn) btn.innerHTML = t("btnListenAudio");
     };
     currentAudioUtterance = utter;
-    if (btn) btn.innerHTML = `⏹ Dừng thuyết minh`;
+    if (btn) btn.innerHTML = t("btnStopAudio");
     window.speechSynthesis.speak(utter);
   }
 
@@ -131,9 +204,9 @@
     modal.hidden = false;
   }
 
-  function mountMap(containerEl) {
+  function mountMap(containerEl, data) {
     if (!containerEl) return;
-    const { lat, lng } = APP_DATA.siteInfo.coordinates || { lat: 15.4745, lng: 107.9625 };
+    const { lat, lng } = data.siteInfo.coordinates || { lat: 15.4745, lng: 107.9625 };
 
     if (typeof window.L !== "undefined") {
       try {
@@ -143,12 +216,12 @@
         }).addTo(leafletMapInstance);
 
         const latlngs = [];
-        APP_DATA.locations.forEach((loc) => {
+        data.locations.forEach((loc) => {
           const c = loc.coords || { lat, lng };
           latlngs.push([c.lat, c.lng]);
           const marker = window.L.marker([c.lat, c.lng]).addTo(leafletMapInstance);
           marker.bindPopup(
-            `<strong>${escapeHtml(loc.name)}</strong><br/><small>${escapeHtml(loc.category)}</small><br/><a href="#/dia-diem/${loc.slug}" style="color:#6B1416;font-weight:700;">Xem chi tiết »</a>`
+            `<strong>${escapeHtml(loc.name)}</strong><br/><small>${escapeHtml(loc.category)}</small><br/><a href="#/dia-diem/${loc.slug}" style="color:#6B1416;font-weight:700;">${escapeHtml(t("viewDetailsArrow"))}</a>`
           );
         });
 
@@ -170,41 +243,42 @@
     containerEl.innerHTML = `
       <div style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,#e4efe0,#d7e8d4);padding:24px;text-align:center;">
         <div>
-          <h4 style="margin:0 0 8px;color:#6B1416;">Bản đồ 2 Di tích Lịch sử Xã Phước Trà</h4>
-          <p style="margin:0 0 12px;font-size:0.9rem;color:#344054;">Căn cứ Khu ủy Khu V &amp; Khu di tích Khởi nghĩa Làng Ông Tía (cách nhau ~7,5 km)</p>
-          <a class="btn-heritage btn-heritage-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}">Mở chỉ đường Google Maps ↗</a>
+          <h4 style="margin:0 0 8px;color:#6B1416;">${escapeHtml(t("badgeMap"))}</h4>
+          <p style="margin:0 0 12px;font-size:0.9rem;color:#344054;">${escapeHtml(t("heritageRouteDesc"))}</p>
+          <a class="btn-heritage btn-heritage-primary" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${lat},${lng}">${escapeHtml(t("openGoogleMaps"))}</a>
         </div>
       </div>
     `;
   }
 
   /* ========================================================================
-     RENDERERS CHO CẤU TRÚC 2 DI TÍCH TRÊN ĐỊA BÀN XÃ PHƯỚC TRÀ
+     PUBLIC VIEWS
      ======================================================================== */
 
   function renderHome(root) {
     setActiveNav("home");
-    const info = APP_DATA.siteInfo;
-    const locations = APP_DATA.locations;
-    const festivals = APP_DATA.festivals;
+    const data = getLocalizedData();
+    const info = data.siteInfo;
+    const locations = data.locations;
+    const festivals = data.festivals;
 
     const vrHighlightCards = [
       {
-        siteLabel: "1. CĂN CỨ KHU ỦY KHU V",
-        title: "Di tích Cấp Quốc gia • 4 góc cảnh VR360",
+        siteLabel: `1. ${locations[0]?.shortName || "Căn cứ Khu ủy Khu V"}`,
+        title: `${locations[0]?.category || ""} • 4 ${t("vrScenesCount")}`,
         image: "assets/images/panorama-can-cu.jpg",
         sceneId: "cong-chao-can-cu"
       },
       {
-        siteLabel: "2. DI TÍCH LÀNG ÔNG TÍA",
-        title: "Di tích Cấp Tỉnh • 2 góc cảnh VR360",
+        siteLabel: `2. ${locations[1]?.shortName || "Di tích Làng Ông Tía"}`,
+        title: `${locations[1]?.category || ""} • 2 ${t("vrScenesCount")}`,
         image: "assets/images/lang-ong-tia.jpg",
         sceneId: "lang-ong-tia-bia-360"
       }
     ];
 
     root.innerHTML = `
-      <!-- 1. Hero Section với làn sương mờ & thẻ kính mờ -->
+      <!-- 1. Hero Section -->
       <section class="hero-section">
         <img class="hero-bg-img" src="${escapeHtml(info.heroImage)}" alt="${escapeHtml(info.shortName)}" />
         <div class="hero-mist-overlay"></div>
@@ -217,65 +291,59 @@
             <h2 class="hero-card-title">${escapeHtml(info.shortName)}</h2>
             <p class="hero-card-desc">${escapeHtml(info.heroSummary)}</p>
             <div class="hero-actions">
-              <a href="#/dia-diem" class="btn-heritage btn-heritage-primary">
-                Khám phá 2 Di tích
-              </a>
-              <a href="#/vr360" class="btn-heritage btn-heritage-outline">
-                🌐 Tham quan VR360
-              </a>
+              <a href="#/dia-diem" class="btn-heritage btn-heritage-primary">${escapeHtml(t("heroBtnPlaces"))}</a>
+              <a href="#/vr360" class="btn-heritage btn-heritage-outline">🌐 ${escapeHtml(t("heroBtnVR"))}</a>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. Thẻ Trích dẫn Lịch sử + Mã QR + Sơ đồ 3D (Chuyển đổi 2 khu di tích) -->
+      <!-- 2. Quote + Visitor Scan QR + 3D Campus -->
       <section class="section-block">
         <div class="container">
           <div class="quote-qr-card">
             <div>
               <p class="quote-qr-text">${escapeHtml(info.quoteText)}</p>
               <div class="quote-qr-meta">
-                Quản lý bởi: ${escapeHtml(info.managingUnit)} • ${escapeHtml(info.area)}
+                ${escapeHtml(t("managedBy"))}: ${escapeHtml(info.managingUnit)} • ${escapeHtml(info.area)}
               </div>
             </div>
             <div class="qr-badge-box">
               <div id="home-qr-mount" class="qr-code-mount"></div>
-              <span class="qr-caption">Quét mã QR cổng di tích xã</span>
-              <button type="button" class="mini-ctrl-btn" id="btn-download-home-qr">Tải ảnh QR</button>
+              <span class="qr-caption">${escapeHtml(t("scanQrHome"))}</span>
             </div>
           </div>
 
-          <!-- Sơ đồ 3D cho 2 di tích -->
           <div class="campus-3d-shell">
             <div class="campus-3d-toolbar">
               <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-                <h3 class="campus-3d-title" id="campus-3d-active-title">Mô hình 3D Di tích</h3>
+                <h3 class="campus-3d-title">${escapeHtml(t("model3dTitle"))}</h3>
                 <div style="display:flex;flex-wrap:wrap;gap:6px;">
-                  <button type="button" class="mini-ctrl-btn active" data-model-key="can-cu-khu-uy-khu-v">Căn cứ Khu ủy Khu V</button>
-                  <button type="button" class="mini-ctrl-btn" data-model-key="lang-ong-tia">Làng Ông Tía</button>
+                  <button type="button" class="mini-ctrl-btn active" data-model-key="can-cu-khu-uy-khu-v">${escapeHtml(t("model3dBtn1"))}</button>
+                  <button type="button" class="mini-ctrl-btn" data-model-key="lang-ong-tia">${escapeHtml(t("model3dBtn2"))}</button>
                 </div>
               </div>
               <div class="campus-3d-controls">
-                <button type="button" class="mini-ctrl-btn" id="btn-3d-orbit">Xoay</button>
+                <button type="button" class="mini-ctrl-btn" id="btn-3d-orbit">${escapeHtml(t("ctrlRotate"))}</button>
                 <button type="button" class="mini-ctrl-btn" id="btn-3d-zoom-in">+</button>
                 <button type="button" class="mini-ctrl-btn" id="btn-3d-zoom-out">-</button>
-                <button type="button" class="mini-ctrl-btn" id="btn-3d-reset">Đặt lại</button>
+                <button type="button" class="mini-ctrl-btn" id="btn-3d-reset">${escapeHtml(t("ctrlReset"))}</button>
               </div>
             </div>
             <div class="campus-3d-stage">
               <canvas id="campus-3d-canvas"></canvas>
-              <div class="campus-3d-hint">Kéo để xoay 3D • Cuộn để thu phóng • Nhấn vào từng hạng mục</div>
+              <div class="campus-3d-hint">${escapeHtml(t("hint3d"))}</div>
               <div id="campus-3d-tooltip" class="campus-3d-tooltip" hidden></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 3. Du lịch Thực tế ảo (2 thẻ đối xứng theo 2 di tích) -->
+      <!-- 3. VR360 Showcase -->
       <section class="section-block bg-maroon-weave">
         <div class="container">
           <div class="section-header-center">
-            <h2 class="ornate-badge ornate-badge--gold">Du lịch thực tế ảo</h2>
+            <h2 class="ornate-badge ornate-badge--gold">${escapeHtml(t("badgeVR"))}</h2>
           </div>
           <div class="vr-showcase-grid">
             ${vrHighlightCards
@@ -295,17 +363,17 @@
           </div>
           <div style="text-align:center;margin-top:26px;">
             <a href="#/vr360" class="btn-heritage" style="background:#EFE2BD;color:#6B1416;">
-              Mở toàn bộ Tour Thực tế ảo (${APP_DATA.vrScenes.length} góc cảnh) →
+              ${escapeHtml(t("vrOpenAll"))} (${data.vrScenes.length} ${escapeHtml(t("vrScenesCount"))}) →
             </a>
           </div>
         </div>
       </section>
 
-      <!-- 4. Địa điểm: 2 Di tích Lịch sử trên địa bàn xã Phước Trà -->
+      <!-- 4. 2 Relic Sites -->
       <section class="section-block">
         <div class="container">
           <div class="section-header-center">
-            <h2 class="ornate-badge ornate-badge--maroon">Địa điểm di tích</h2>
+            <h2 class="ornate-badge ornate-badge--maroon">${escapeHtml(t("badgeLocations"))}</h2>
           </div>
           <div class="locations-grid">
             ${locations.map((loc) => renderLocationCard(loc)).join("")}
@@ -313,11 +381,11 @@
         </div>
       </section>
 
-      <!-- 5. Lễ hội & Kỷ niệm Truyền thống gắn với 2 Di tích -->
+      <!-- 5. Festivals & Commemorations -->
       <section class="section-block" style="padding-top:14px;">
         <div class="container">
           <div class="section-header-center">
-            <h2 class="ornate-badge ornate-badge--maroon">Lễ hội &amp; Kỷ niệm</h2>
+            <h2 class="ornate-badge ornate-badge--maroon">${escapeHtml(t("badgeFestivals"))}</h2>
           </div>
           <div class="festival-feature-list">
             ${festivals.map((f) => renderFestivalFeatureCard(f)).join("")}
@@ -325,16 +393,16 @@
         </div>
       </section>
 
-      <!-- 6. Bản đồ Tuyến kết nối 2 Di tích -->
+      <!-- 6. 2-Site Map -->
       <section class="section-block" style="padding-top:14px;">
         <div class="container">
           <div class="section-header-center">
-            <h2 class="ornate-badge ornate-badge--maroon">Bản đồ 2 di tích</h2>
+            <h2 class="ornate-badge ornate-badge--maroon">${escapeHtml(t("badgeMap"))}</h2>
           </div>
           <div class="map-frame-card">
             <div id="leaflet-map"></div>
             <div class="map-bar-footer">
-              <span><strong>Tuyến kết nối di sản:</strong> Căn cứ Khu ủy Khu V ↔ Di tích Làng Ông Tía (thôn Trà Nhan, cách ~7,5 km)</span>
+              <span><strong>${escapeHtml(t("heritageRoute"))}:</strong> ${escapeHtml(t("heritageRouteDesc"))}</span>
               <a
                 class="btn-heritage btn-heritage-primary"
                 style="padding:7px 14px;font-size:0.84rem;"
@@ -342,7 +410,7 @@
                 rel="noopener"
                 href="https://www.google.com/maps/search/?api=1&query=${info.coordinates.lat},${info.coordinates.lng}"
               >
-                Chỉ đường Google Maps ↗
+                ${escapeHtml(t("openGoogleMaps"))}
               </a>
             </div>
           </div>
@@ -350,15 +418,11 @@
       </section>
     `;
 
-    const qrMount = document.getElementById("home-qr-mount");
     const homeQrUrl = buildShareUrl("#/");
-    window.PhuocTraQR.renderToElement(qrMount, homeQrUrl, { size: 128 });
-    document.getElementById("btn-download-home-qr")?.addEventListener("click", () => {
-      window.PhuocTraQR.downloadPng(homeQrUrl, "qr-di-tich-xa-phuoc-tra.png");
-    });
+    window.PhuocTraQR.renderToElement(document.getElementById("home-qr-mount"), homeQrUrl, { size: 122 });
 
     const tooltip = document.getElementById("campus-3d-tooltip");
-    const modelMap = APP_DATA.campus3DModels || {};
+    const modelMap = data.campus3DModels || {};
     const firstKey = "can-cu-khu-uy-khu-v";
 
     const bindTooltip = (node) => {
@@ -368,7 +432,7 @@
         <h4>${escapeHtml(node.title)}</h4>
         <p>${escapeHtml(node.summary)}</p>
         <div class="campus-3d-tooltip-actions">
-          <a href="#/dia-diem/${escapeHtml(node.locationId)}" class="mini-ctrl-btn active">Chi tiết</a>
+          <a href="#/dia-diem/${escapeHtml(node.locationId)}" class="mini-ctrl-btn active">${escapeHtml(t("btnDetails"))}</a>
           <a href="#/vr360/${escapeHtml(node.sceneId)}" class="mini-ctrl-btn">VR360</a>
         </div>
       `;
@@ -380,11 +444,8 @@
       btn.addEventListener("click", () => {
         root.querySelectorAll("[data-model-key]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        const key = btn.dataset.modelKey;
-        const m = modelMap[key];
-        if (m) {
-          window.PhuocTraCampus3D.setModel(m);
-        }
+        const m = modelMap[btn.dataset.modelKey];
+        if (m) window.PhuocTraCampus3D.setModel(m);
       });
     });
 
@@ -396,11 +457,10 @@
     document.getElementById("btn-3d-zoom-out")?.addEventListener("click", () => window.PhuocTraCampus3D.zoomBy(-0.14));
     document.getElementById("btn-3d-reset")?.addEventListener("click", () => window.PhuocTraCampus3D.resetView());
 
-    mountMap(document.getElementById("leaflet-map"));
+    mountMap(document.getElementById("leaflet-map"), data);
   }
 
   function renderLocationCard(loc) {
-    const subCount = (loc.subItems || []).length;
     return `
       <article class="location-card">
         <a href="#/dia-diem/${escapeHtml(loc.slug)}" class="location-card-media">
@@ -414,7 +474,7 @@
           <p class="location-card-desc">${escapeHtml(loc.shortDesc)}</p>
           <div class="location-card-footer">
             <span class="tag-pill">${escapeHtml(loc.period || "Di tích")}</span>
-            <a href="#/dia-diem/${escapeHtml(loc.slug)}" class="read-more-link">Xem chi tiết »</a>
+            <a href="#/dia-diem/${escapeHtml(loc.slug)}" class="read-more-link">${escapeHtml(t("viewDetailsArrow"))}</a>
           </div>
         </div>
       </article>
@@ -444,10 +504,10 @@
               <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/>
               <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
             </svg>
-            <span><strong>Diễn ra:</strong> ${escapeHtml(f.dateText)}</span>
+            <span><strong>${escapeHtml(t("happensAt"))}:</strong> ${escapeHtml(f.dateText)}</span>
           </div>
           <div style="margin-top:12px;">
-            <a href="#/le-hoi/${escapeHtml(f.slug)}" class="read-more-link">Xem dòng thời gian &amp; nghi thức »</a>
+            <a href="#/le-hoi/${escapeHtml(f.slug)}" class="read-more-link">${escapeHtml(t("viewTimelineArrow"))}</a>
           </div>
         </div>
       </article>
@@ -456,19 +516,20 @@
 
   function renderIntro(root) {
     setActiveNav("intro");
-    const info = APP_DATA.siteInfo;
+    const data = getLocalizedData();
+    const info = data.siteInfo;
     const allImages = [
-      { src: "assets/images/hero-can-cu-khu-5.jpg", caption: "Khu di tích Căn cứ Khu ủy Khu V (Cấp Quốc gia)" },
-      { src: "assets/images/nha-vo-chi-cong.jpg", caption: "Nhà làm việc & Hầm chữ A đ/c Võ Chí Công" },
-      { src: "assets/images/lang-ong-tia.jpg", caption: "Khu di tích Khởi nghĩa Làng Ông Tía (Cấp Tỉnh)" },
-      { src: "assets/images/lang-ong-tia-valley.jpg", caption: "Thung lũng sông Trà Nô dưới chân núi Vin – Làng Ông Tía" }
+      { src: "assets/images/hero-can-cu-khu-5.jpg", caption: data.locations[0]?.name || "Căn cứ Khu ủy Khu V" },
+      { src: "assets/images/nha-vo-chi-cong.jpg", caption: data.locations[0]?.subItems?.[0]?.title || "" },
+      { src: "assets/images/lang-ong-tia.jpg", caption: data.locations[1]?.name || "Làng Ông Tía" },
+      { src: "assets/images/lang-ong-tia-valley.jpg", caption: data.locations[1]?.subItems?.[1]?.title || "" }
     ];
 
     root.innerHTML = `
       <section class="section-block">
         <div class="container">
           <div class="breadcrumb-bar">
-            <a href="#/">Trang chủ</a> <span>/</span> <span>Giới thiệu</span>
+            <a href="#/">${escapeHtml(t("navHome"))}</a> <span>/</span> <span>${escapeHtml(t("navIntro"))}</span>
           </div>
 
           <div class="detail-hero-card">
@@ -476,9 +537,9 @@
             <div class="detail-hero-overlay">
               <div>
                 <h2 class="subpage-heading" style="margin-bottom:8px;">${escapeHtml(info.shortName)}</h2>
-                <p style="margin:0;color:var(--text-muted);">${escapeHtml(info.classification)}</p>
+                <p style="margin:0;color:var(--text-muted);">${escapeHtml(info.area)}</p>
               </div>
-              <a href="#/vr360" class="btn-heritage btn-heritage-primary">Tham quan VR360 →</a>
+              <a href="#/vr360" class="btn-heritage btn-heritage-primary">${escapeHtml(t("heroBtnVR"))} →</a>
             </div>
           </div>
 
@@ -494,7 +555,7 @@
             .join("")}
 
           <article class="editorial-card">
-            <h2 class="subpage-heading">Hình ảnh tiêu biểu 2 Khu di tích</h2>
+            <h2 class="subpage-heading">${escapeHtml(t("introHeadingGallery"))}</h2>
             <div class="gallery-grid">
               ${allImages
                 .map(
@@ -516,19 +577,19 @@
 
   function renderLocationsList(root) {
     setActiveNav("locations");
-
+    const data = getLocalizedData();
     root.innerHTML = `
       <section class="section-block">
         <div class="container">
           <div class="breadcrumb-bar">
-            <a href="#/">Trang chủ</a> <span>/</span> <span>Địa điểm di tích</span>
+            <a href="#/">${escapeHtml(t("navHome"))}</a> <span>/</span> <span>${escapeHtml(t("navLocations"))}</span>
           </div>
           <div class="section-header-center">
-            <h2 class="ornate-badge ornate-badge--maroon">2 Di tích trên địa bàn xã Phước Trà</h2>
+            <h2 class="ornate-badge ornate-badge--maroon">${escapeHtml(t("locationsPageBadge"))}</h2>
           </div>
 
           <div id="loc-list-grid" class="locations-grid">
-            ${APP_DATA.locations.map((loc) => renderLocationCard(loc)).join("")}
+            ${data.locations.map((loc) => renderLocationCard(loc)).join("")}
           </div>
         </div>
       </section>
@@ -537,18 +598,19 @@
 
   function renderLocationDetail(root, slug) {
     setActiveNav("locations");
-    const loc = APP_DATA.locations.find((l) => l.slug === slug) || APP_DATA.locations[0];
+    const data = getLocalizedData();
+    const loc = data.locations.find((l) => l.slug === slug) || data.locations[0];
     if (!loc) return renderLocationsList(root);
 
     const shareUrl = buildShareUrl(`#/dia-diem/${loc.slug}`);
-    const otherRelic = APP_DATA.locations.find((l) => l.slug !== loc.slug);
+    const otherRelic = data.locations.find((l) => l.slug !== loc.slug);
 
     root.innerHTML = `
       <section class="section-block">
         <div class="container">
           <div class="breadcrumb-bar">
-            <a href="#/">Trang chủ</a> <span>/</span>
-            <a href="#/dia-diem">Địa điểm</a> <span>/</span>
+            <a href="#/">${escapeHtml(t("navHome"))}</a> <span>/</span>
+            <a href="#/dia-diem">${escapeHtml(t("navLocations"))}</a> <span>/</span>
             <span>${escapeHtml(loc.shortName || loc.name)}</span>
           </div>
 
@@ -559,38 +621,38 @@
                 <span class="tag-pill" style="margin-bottom:8px;display:inline-block;">${escapeHtml(loc.category)}</span>
                 <h2 class="subpage-heading" style="margin-bottom:10px;">${escapeHtml(loc.name)}</h2>
                 <div style="display:flex;flex-wrap:wrap;gap:10px;">
-                  <button type="button" id="btn-loc-audio" class="btn-heritage btn-heritage-primary">🔊 Nghe thuyết minh</button>
-                  <a href="#/vr360/${escapeHtml(loc.vrSceneId || "")}" class="btn-heritage btn-heritage-outline">🌐 Mở VR360</a>
+                  <button type="button" id="btn-loc-audio" class="btn-heritage btn-heritage-primary">${escapeHtml(t("btnListenAudio"))}</button>
+                  <a href="#/vr360/${escapeHtml(loc.vrSceneId || "")}" class="btn-heritage btn-heritage-outline">${escapeHtml(t("btnOpenVR"))}</a>
                   ${
                     otherRelic
-                      ? `<a href="#/dia-diem/${escapeHtml(otherRelic.slug)}" class="btn-heritage btn-heritage-outline">Chuyển sang ${escapeHtml(otherRelic.shortName)} →</a>`
+                      ? `<a href="#/dia-diem/${escapeHtml(otherRelic.slug)}" class="btn-heritage btn-heritage-outline">${escapeHtml(t("btnSwitchTo"))} ${escapeHtml(otherRelic.shortName)} →</a>`
                       : ""
                   }
                 </div>
               </div>
               <div class="qr-badge-box" style="margin:0;">
                 <div id="detail-qr-mount" class="qr-code-mount"></div>
-                <span class="qr-caption">Mã QR di tích</span>
+                <span class="qr-caption">${escapeHtml(t("qrRelicCaption"))}</span>
               </div>
             </div>
           </div>
 
           <div class="detail-meta-grid">
-            <div class="detail-meta-box"><small>Xếp hạng di tích</small><strong>${escapeHtml(loc.rank)}</strong></div>
-            <div class="detail-meta-box"><small>Mốc thời gian lịch sử</small><strong>${escapeHtml(loc.period)}</strong></div>
-            <div class="detail-meta-box"><small>Địa điểm</small><strong>${escapeHtml(loc.address)}</strong></div>
-            <div class="detail-meta-box"><small>Quy mô / Định vị</small><strong>${escapeHtml(loc.area)}</strong></div>
+            <div class="detail-meta-box"><small>${escapeHtml(t("metaRank"))}</small><strong>${escapeHtml(loc.rank)}</strong></div>
+            <div class="detail-meta-box"><small>${escapeHtml(t("metaPeriod"))}</small><strong>${escapeHtml(loc.period)}</strong></div>
+            <div class="detail-meta-box"><small>${escapeHtml(t("metaAddress"))}</small><strong>${escapeHtml(loc.address)}</strong></div>
+            <div class="detail-meta-box"><small>${escapeHtml(t("metaArea"))}</small><strong>${escapeHtml(loc.area)}</strong></div>
           </div>
 
           <article class="editorial-card">
-            <h2 class="subpage-heading">Giới thiệu chi tiết</h2>
+            <h2 class="subpage-heading">${escapeHtml(t("detailIntroHeading"))}</h2>
             ${(loc.fullDesc || [loc.shortDesc])
               .map((p) => `<p style="margin:0 0 14px;text-align:justify;">${escapeHtml(p)}</p>`)
               .join("")}
             ${
               loc.highlights?.length
                 ? `<div style="background:#faf1ce;border:1px solid #e2cc8c;border-radius:10px;padding:16px 20px;margin-top:16px;">
-                    <strong style="color:#6B1416;display:block;margin-bottom:8px;">Điểm nhấn giá trị lịch sử:</strong>
+                    <strong style="color:#6B1416;display:block;margin-bottom:8px;">${escapeHtml(t("detailHighlightsTitle"))}</strong>
                     <ul style="margin:0;padding-left:20px;">
                       ${loc.highlights.map((h) => `<li>${escapeHtml(h)}</li>`).join("")}
                     </ul>
@@ -602,7 +664,7 @@
           ${
             loc.subItems?.length
               ? `<article class="editorial-card">
-                  <h2 class="subpage-heading">Các hạng mục &amp; dấu tích tiêu biểu</h2>
+                  <h2 class="subpage-heading">${escapeHtml(t("detailSubItemsHeading"))}</h2>
                   <div class="detail-meta-grid" style="margin-bottom:0;">
                     ${loc.subItems
                       .map(
@@ -620,7 +682,7 @@
           }
 
           <article class="editorial-card">
-            <h2 class="subpage-heading">Danh mục ảnh (${(loc.gallery || []).length} ảnh)</h2>
+            <h2 class="subpage-heading">${escapeHtml(t("detailGalleryHeading"))} (${(loc.gallery || []).length} ${escapeHtml(t("detailPhotosUnit"))})</h2>
             <div class="gallery-grid">
               ${(loc.gallery || [])
                 .map(
@@ -635,7 +697,7 @@
           </article>
 
           <article class="editorial-card">
-            <h2 class="subpage-heading">Tham quan Thực tế ảo VR360 tại di tích</h2>
+            <h2 class="subpage-heading">${escapeHtml(t("detailVRHeading"))}</h2>
             <div id="embedded-vr-mount"></div>
           </article>
         </div>
@@ -648,25 +710,28 @@
     });
     bindLightbox(root);
 
-    window.PhuocTraVR360.mount(document.getElementById("embedded-vr-mount"), APP_DATA.vrScenes, {
+    window.PhuocTraVR360.mount(document.getElementById("embedded-vr-mount"), data.vrScenes, {
       embedded: true,
-      initialSceneId: loc.vrSceneId
+      initialSceneId: loc.vrSceneId,
+      lang: currentLang,
+      labels: (window.PHUOC_TRA_I18N && window.PHUOC_TRA_I18N.ui[currentLang]) || {}
     });
   }
 
   function renderFestivalsList(root) {
     setActiveNav("festivals");
+    const data = getLocalizedData();
     root.innerHTML = `
       <section class="section-block">
         <div class="container">
           <div class="breadcrumb-bar">
-            <a href="#/">Trang chủ</a> <span>/</span> <span>Lễ hội &amp; Kỷ niệm</span>
+            <a href="#/">${escapeHtml(t("navHome"))}</a> <span>/</span> <span>${escapeHtml(t("navFestivals"))}</span>
           </div>
           <div class="section-header-center">
-            <h2 class="ornate-badge ornate-badge--maroon">Lễ hội &amp; Kỷ niệm Truyền thống</h2>
+            <h2 class="ornate-badge ornate-badge--maroon">${escapeHtml(t("badgeFestivals"))}</h2>
           </div>
           <div class="festival-feature-list">
-            ${APP_DATA.festivals.map((f) => renderFestivalFeatureCard(f)).join("")}
+            ${data.festivals.map((f) => renderFestivalFeatureCard(f)).join("")}
           </div>
         </div>
       </section>
@@ -675,15 +740,16 @@
 
   function renderFestivalDetail(root, slug) {
     setActiveNav("festivals");
-    const fest = APP_DATA.festivals.find((f) => f.slug === slug) || APP_DATA.festivals[0];
+    const data = getLocalizedData();
+    const fest = data.festivals.find((f) => f.slug === slug) || data.festivals[0];
     if (!fest) return renderFestivalsList(root);
 
     root.innerHTML = `
       <section class="section-block">
         <div class="container">
           <div class="breadcrumb-bar">
-            <a href="#/">Trang chủ</a> <span>/</span>
-            <a href="#/le-hoi">Lễ hội</a> <span>/</span>
+            <a href="#/">${escapeHtml(t("navHome"))}</a> <span>/</span>
+            <a href="#/le-hoi">${escapeHtml(t("navFestivals"))}</a> <span>/</span>
             <span>${escapeHtml(fest.name)}</span>
           </div>
 
@@ -698,18 +764,18 @@
           </div>
 
           <div class="detail-meta-grid">
-            <div class="detail-meta-box"><small>Thời kỳ / Sự kiện</small><strong>${escapeHtml(fest.era)}</strong></div>
-            <div class="detail-meta-box"><small>Xếp hạng di tích</small><strong>${escapeHtml(fest.ranking)}</strong></div>
-            <div class="detail-meta-box"><small>Thời gian tổ chức</small><strong>${escapeHtml(fest.dateText)}</strong></div>
+            <div class="detail-meta-box"><small>${escapeHtml(t("festEra"))}</small><strong>${escapeHtml(fest.era)}</strong></div>
+            <div class="detail-meta-box"><small>${escapeHtml(t("festRank"))}</small><strong>${escapeHtml(fest.ranking)}</strong></div>
+            <div class="detail-meta-box"><small>${escapeHtml(t("festDate"))}</small><strong>${escapeHtml(fest.dateText)}</strong></div>
           </div>
 
           <article class="editorial-card">
-            <h2 class="subpage-heading">Ý nghĩa lịch sử &amp; văn hóa</h2>
+            <h2 class="subpage-heading">${escapeHtml(t("festMeaning"))}</h2>
             <p style="margin:0;text-align:justify;">${escapeHtml(fest.historyNote)}</p>
           </article>
 
           <article class="editorial-card">
-            <h2 class="subpage-heading">Nhân vật &amp; Tập thể lịch sử</h2>
+            <h2 class="subpage-heading">${escapeHtml(t("festFigures"))}</h2>
             <div style="display:grid;gap:14px;">
               ${(fest.figures || [])
                 .map(
@@ -726,7 +792,7 @@
           </article>
 
           <article class="editorial-card">
-            <h2 class="subpage-heading">Dòng Thời Gian Kỷ Niệm &amp; Hoạt Động</h2>
+            <h2 class="subpage-heading">${escapeHtml(t("festTimeline"))}</h2>
             <div class="timeline-list">
               ${(fest.timeline || [])
                 .map(
@@ -753,7 +819,7 @@
           </article>
 
           <article class="editorial-card">
-            <h2 class="subpage-heading">Chi tiết nghi thức &amp; hoạt động</h2>
+            <h2 class="subpage-heading">${escapeHtml(t("festRituals"))}</h2>
             <div class="detail-meta-grid" style="margin-bottom:0;">
               ${(fest.rituals || [])
                 .map(
@@ -775,30 +841,58 @@
   function renderVR360Page(root, sceneId) {
     setActiveNav("vr360");
     document.body.classList.add("vr-fullscreen-mode");
+    const data = getLocalizedData();
     root.innerHTML = `<div id="vr-full-mount"></div>`;
-    window.PhuocTraVR360.mount(document.getElementById("vr-full-mount"), APP_DATA.vrScenes, {
+    window.PhuocTraVR360.mount(document.getElementById("vr-full-mount"), data.vrScenes, {
       embedded: false,
-      initialSceneId: sceneId || APP_DATA.vrScenes[0]?.id
-    });
-  }
-
-  function bindLightbox(container) {
-    container.querySelectorAll("[data-lightbox-src]").forEach((el) => {
-      el.addEventListener("click", () => {
-        openLightbox(el.dataset.lightboxSrc, el.dataset.lightboxCap);
-      });
+      initialSceneId: sceneId || data.vrScenes[0]?.id,
+      lang: currentLang,
+      labels: (window.PHUOC_TRA_I18N && window.PHUOC_TRA_I18N.ui[currentLang]) || {},
+      onLangChange: setLanguage
     });
   }
 
   /* ========================================================================
-     CÔNG CỤ CÁN BỘ CNTT UBND XÃ PHƯỚC TRÀ (IN MÃ QR & CẬP NHẬT DỮ LIỆU)
+     TRANG QUẢN TRỊ RIÊNG (#/admin & admin.html) - CHỖ IN MÃ QR & QUẢN LÝ
      ======================================================================== */
 
-  function openAdminModal(initialTab = "qr-plaques") {
-    const modal = document.getElementById("admin-modal");
-    if (!modal) return;
-    modal.hidden = false;
-    renderAdminTab(initialTab);
+  function renderAdminPage(root) {
+    setActiveNav("admin");
+    root.innerHTML = `
+      <section class="section-block">
+        <div class="container">
+          <div class="breadcrumb-bar no-print">
+            <a href="#/">${escapeHtml(t("navHome"))}</a> <span>/</span> <span>Admin</span>
+          </div>
+
+          <div class="admin-page-shell">
+            <div class="admin-page-head bg-maroon-weave">
+              <div>
+                <h2>${escapeHtml(t("adminPageTitle"))}</h2>
+                <p>${escapeHtml(t("adminPageSubtitle"))}</p>
+              </div>
+              <a href="#/" class="btn-heritage" style="background:#EFE2BD;color:#6B1416;padding:8px 15px;">
+                ${escapeHtml(t("adminBackPublic"))}
+              </a>
+            </div>
+
+            <div class="admin-tabs">
+              <button type="button" class="admin-tab-btn active" data-admin-tab="qr-plaques">${escapeHtml(t("adminTabQR"))}</button>
+              <button type="button" class="admin-tab-btn" data-admin-tab="edit-site">${escapeHtml(t("adminTabSite"))}</button>
+              <button type="button" class="admin-tab-btn" data-admin-tab="add-relic">${escapeHtml(t("adminTabData"))}</button>
+            </div>
+
+            <div id="admin-tab-content" class="admin-tab-content"></div>
+          </div>
+        </div>
+      </section>
+    `;
+
+    root.querySelectorAll(".admin-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => renderAdminTab(btn.dataset.adminTab));
+    });
+
+    renderAdminTab("qr-plaques");
   }
 
   function renderAdminTab(tabName) {
@@ -808,12 +902,17 @@
     const host = document.getElementById("admin-tab-content");
     if (!host) return;
 
+    const data = getLocalizedData();
+
     if (tabName === "qr-plaques") {
-      const savedBase = localStorage.getItem("phuoc_tra_custom_domain") || APP_DATA.siteInfo.portalUrl;
+      const savedBase =
+        localStorage.getItem("phuoc_tra_custom_domain") ||
+        (window.location.protocol !== "file:" ? window.location.origin : APP_DATA.siteInfo.portalUrl);
+
       const targets = [
-        { title: "Cổng Di tích Xã Phước Trà (Trang chủ)", hash: "#/", file: "qr-trang-chu-phuoc-tra.png" },
-        { title: "Tour Thực tế ảo VR360 Toàn xã", hash: "#/vr360", file: "qr-tour-vr360-phuoc-tra.png" },
-        ...APP_DATA.locations.map((l) => ({
+        { title: data.siteInfo.shortName, hash: "#/", file: "qr-trang-chu-phuoc-tra.png" },
+        { title: `${t("navVR360")} Tour`, hash: "#/vr360", file: "qr-tour-vr360-phuoc-tra.png" },
+        ...data.locations.map((l) => ({
           title: l.name,
           hash: `#/dia-diem/${l.slug}`,
           file: `qr-${l.slug}.png`
@@ -821,24 +920,25 @@
       ];
 
       host.innerHTML = `
-        <div class="no-print" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:18px;background:#faf8f2;padding:14px;border-radius:10px;border:1px solid #e2cc8c;">
-          <div class="form-field" style="flex:1;min-width:240px;">
-            <label for="qr-domain-input">Tên miền triển khai website của UBND xã (để gắn vào mã QR):</label>
-            <input id="qr-domain-input" type="url" value="${escapeHtml(savedBase)}" placeholder="Ví dụ: https://ditich.phuoctra.danang.gov.vn" />
+        <div class="no-print" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:20px;background:#faf8f2;padding:16px;border-radius:10px;border:1px solid #e2cc8c;">
+          <div class="form-field" style="flex:1;min-width:250px;">
+            <label for="qr-domain-input">${escapeHtml(t("adminDomainLabel"))}</label>
+            <input id="qr-domain-input" type="url" value="${escapeHtml(savedBase)}" placeholder="https://so-hoa-di-tich-phuoc-tra.onrender.com" />
           </div>
-          <button type="button" id="btn-refresh-qrs" class="btn-heritage btn-heritage-outline" style="padding:10px 14px;">Cập nhật QR</button>
-          <button type="button" id="btn-print-qrs" class="btn-heritage btn-heritage-primary" style="padding:10px 16px;">🖨 In Bộ Bảng QR (A4)</button>
+          <button type="button" id="btn-refresh-qrs" class="btn-heritage btn-heritage-outline" style="padding:10px 14px;">${escapeHtml(t("adminUpdateQR"))}</button>
+          <button type="button" id="btn-print-qrs" class="btn-heritage btn-heritage-primary" style="padding:10px 16px;">${escapeHtml(t("adminPrintA4"))}</button>
         </div>
+
         <div id="qr-plaque-grid" class="qr-plaque-grid">
           ${targets
             .map(
-              (t, idx) => `
+              (tgt, idx) => `
             <div class="qr-plaque-card">
               <div style="font-size:0.72rem;font-weight:700;color:#6B1416;letter-spacing:0.05em;">UBND XÃ PHƯỚC TRÀ • TP. ĐÀ NẴNG</div>
-              <h4>${escapeHtml(t.title)}</h4>
+              <h4>${escapeHtml(tgt.title)}</h4>
               <div id="plaque-qr-${idx}" class="qr-code-mount"></div>
               <small style="font-size:0.72rem;color:#475467;word-break:break-all;" id="plaque-url-${idx}"></small>
-              <button type="button" class="mini-ctrl-btn no-print" data-dl-idx="${idx}">Tải PNG chất lượng cao</button>
+              <button type="button" class="mini-ctrl-btn no-print" data-dl-idx="${idx}">${escapeHtml(t("adminDownloadPNG"))}</button>
             </div>
           `
             )
@@ -849,12 +949,12 @@
       const paintAll = () => {
         const domainVal = document.getElementById("qr-domain-input")?.value || "";
         localStorage.setItem("phuoc_tra_custom_domain", domainVal);
-        targets.forEach((t, idx) => {
-          const url = buildShareUrl(t.hash, domainVal);
+        targets.forEach((tgt, idx) => {
+          const url = buildShareUrl(tgt.hash, domainVal);
           const mount = document.getElementById(`plaque-qr-${idx}`);
           const urlEl = document.getElementById(`plaque-url-${idx}`);
           if (urlEl) urlEl.textContent = url;
-          window.PhuocTraQR.renderToElement(mount, url, { size: 150 });
+          window.PhuocTraQR.renderToElement(mount, url, { size: 156 });
         });
       };
 
@@ -895,7 +995,7 @@
             </div>
           </div>
           <div style="display:flex;gap:10px;justify-content:flex-end;">
-            <button type="submit" class="btn-heritage btn-heritage-primary">Lưu thông tin</button>
+            <button type="submit" class="btn-heritage btn-heritage-primary">${escapeHtml(t("adminSaveInfo"))}</button>
           </div>
         </form>
       `;
@@ -910,21 +1010,20 @@
         next.siteInfo.phone = fd.get("phone");
         next.siteInfo.email = fd.get("email");
         saveData(next);
-        renderRoute();
-        alert("Đã lưu thông tin đơn vị quản lý!");
+        alert(t("adminSavedAlert"));
       });
     } else if (tabName === "add-relic") {
       host.innerHTML = `
         <div style="display:grid;gap:20px;">
           <form id="form-add-relic" class="form-grid" style="background:#faf8f2;padding:16px;border-radius:12px;border:1px solid #e2cc8c;">
-            <h4 style="margin:0;color:#6B1416;">Bổ sung Di tích mới (nếu địa phương xếp hạng thêm)</h4>
+            <h4 style="margin:0;color:#6B1416;">${escapeHtml(t("adminAddHeading"))}</h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
               <div class="form-field">
-                <label>Tên di tích</label>
-                <input name="name" placeholder="Nhập tên di tích..." required />
+                <label>${escapeHtml(t("adminAddName"))}</label>
+                <input name="name" required />
               </div>
               <div class="form-field">
-                <label>Phân loại xếp hạng</label>
+                <label>${escapeHtml(t("adminAddRank"))}</label>
                 <select name="category">
                   <option value="Di tích cấp Quốc gia">Di tích cấp Quốc gia</option>
                   <option value="Di tích cấp Tỉnh">Di tích cấp Tỉnh</option>
@@ -933,24 +1032,24 @@
               </div>
             </div>
             <div class="form-field">
-              <label>Tóm tắt ngắn</label>
-              <textarea name="shortDesc" rows="2" placeholder="Mô tả tóm tắt giá trị lịch sử..." required></textarea>
+              <label>${escapeHtml(t("adminAddDesc"))}</label>
+              <textarea name="shortDesc" rows="2" required></textarea>
             </div>
             <div class="form-field">
-              <label>Đường dẫn ảnh</label>
+              <label>${escapeHtml(t("adminAddImg"))}</label>
               <input name="thumbnail" value="assets/images/nha-trung-bay.jpg" />
             </div>
-            <button type="submit" class="btn-heritage btn-heritage-primary" style="justify-self:start;">+ Thêm di tích</button>
+            <button type="submit" class="btn-heritage btn-heritage-primary" style="justify-self:start;">${escapeHtml(t("adminAddBtn"))}</button>
           </form>
 
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px;border:1px solid #d0d5dd;border-radius:12px;">
             <div>
-              <strong style="color:#6B1416;">Xuất tệp dữ liệu <code>data/relics.js</code> để đưa lên máy chủ UBND</strong>
-              <p style="margin:4px 0 0;font-size:0.84rem;color:#475467;">Sau khi chỉnh sửa hoặc bổ sung ảnh thực tế, bấm Xuất tệp và chép đè vào thư mục <code>data/relics.js</code>.</p>
+              <strong style="color:#6B1416;">${escapeHtml(t("adminExportTitle"))}</strong>
+              <p style="margin:4px 0 0;font-size:0.84rem;color:#475467;">${escapeHtml(t("adminExportHint"))}</p>
             </div>
             <div style="display:flex;gap:8px;">
-              <button type="button" id="btn-export-relics-js" class="btn-heritage btn-heritage-primary">⬇ Xuất data/relics.js</button>
-              <button type="button" id="btn-reset-default-data" class="btn-heritage btn-heritage-outline">Khôi phục mặc định</button>
+              <button type="button" id="btn-export-relics-js" class="btn-heritage btn-heritage-primary">${escapeHtml(t("adminExportBtn"))}</button>
+              <button type="button" id="btn-reset-default-data" class="btn-heritage btn-heritage-outline">${escapeHtml(t("adminResetBtn"))}</button>
             </div>
           </div>
         </div>
@@ -988,8 +1087,8 @@
           coords: next.siteInfo.coordinates
         });
         saveData(next);
-        renderRoute();
-        alert(`Đã thêm di tích "${name}"!`);
+        renderAdminTab("add-relic");
+        alert(`Đã thêm "${name}"!`);
       });
 
       document.getElementById("btn-export-relics-js")?.addEventListener("click", () => {
@@ -1009,11 +1108,18 @@
         if (!confirm("Khôi phục toàn bộ dữ liệu chuẩn 2 di tích của xã Phước Trà?")) return;
         localStorage.removeItem(STORAGE_KEY);
         APP_DATA = cloneDefaultData();
-        syncHeaderFooter();
-        renderRoute();
+        syncChromeI18n();
         renderAdminTab("add-relic");
       });
     }
+  }
+
+  function bindLightbox(container) {
+    container.querySelectorAll("[data-lightbox-src]").forEach((el) => {
+      el.addEventListener("click", () => {
+        openLightbox(el.dataset.lightboxSrc, el.dataset.lightboxCap);
+      });
+    });
   }
 
   function renderRoute() {
@@ -1039,6 +1145,8 @@
       renderFestivalsList(root);
     } else if (parts[0] === "vr360") {
       renderVR360Page(root, parts[1]);
+    } else if (parts[0] === "admin") {
+      renderAdminPage(root);
     } else {
       renderHome(root);
     }
@@ -1047,33 +1155,17 @@
   }
 
   function init() {
-    syncHeaderFooter();
+    syncChromeI18n();
+
+    document.querySelectorAll(".lang-btn[data-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
+    });
 
     document.getElementById("lightbox-close")?.addEventListener("click", () => {
       document.getElementById("lightbox-modal").hidden = true;
     });
     document.getElementById("lightbox-modal")?.addEventListener("click", (e) => {
       if (e.target.id === "lightbox-modal") e.currentTarget.hidden = true;
-    });
-
-    document.getElementById("btn-open-admin")?.addEventListener("click", () => openAdminModal("qr-plaques"));
-    document.getElementById("admin-close")?.addEventListener("click", () => {
-      document.getElementById("admin-modal").hidden = true;
-    });
-    document.getElementById("admin-modal")?.addEventListener("click", (e) => {
-      if (e.target.id === "admin-modal") e.currentTarget.hidden = true;
-    });
-
-    document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => renderAdminTab(btn.dataset.adminTab));
-    });
-
-    document.querySelectorAll("[data-open-modal]").forEach((link) => {
-      link.addEventListener("click", (e) => {
-        e.preventDefault();
-        const kind = link.dataset.openModal;
-        openAdminModal(kind === "qr-guide" ? "qr-plaques" : "edit-site");
-      });
     });
 
     window.addEventListener("hashchange", renderRoute);
