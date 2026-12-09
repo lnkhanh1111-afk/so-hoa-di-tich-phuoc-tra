@@ -1,0 +1,12 @@
+{
+  "name": "so-hoa-di-tich-phuoc-tra",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cong thong tin so hoa di tich lich su UBND xa Phuoc Tra, TP. Da Nang",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
